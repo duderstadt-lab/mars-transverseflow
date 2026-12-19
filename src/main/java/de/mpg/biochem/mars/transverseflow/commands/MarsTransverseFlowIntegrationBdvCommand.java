@@ -384,7 +384,7 @@ Initializable, Previewable
 				leadingSum += intensitiesleading.getArray()[ i ];
 		}
 		tToLeadingSum.put(t, leadingSum);
-		tToLeadingIntensity.put(t, Double.valueOf( leadingSum - medianBackgroundPixelValue * intensitiesParent.size() ));
+		tToLeadingIntensity.put(t, Double.valueOf( leadingSum - medianBackgroundPixelValue * intensitiesleading.size() ));
 
 
 		//LAGGING
@@ -433,7 +433,7 @@ Initializable, Previewable
 				laggingSum += intensitieslagging.getArray()[ i ];
 		}
 		tToLaggingSum.put(t, laggingSum);
-		tToLaggingIntensity.put(t, Double.valueOf( laggingSum - medianBackgroundPixelValue * intensitiesParent.size() ));
+		tToLaggingIntensity.put(t, Double.valueOf( laggingSum - medianBackgroundPixelValue * intensitieslagging.size() ));
 
 		progressInteger.incrementAndGet();
 	}
