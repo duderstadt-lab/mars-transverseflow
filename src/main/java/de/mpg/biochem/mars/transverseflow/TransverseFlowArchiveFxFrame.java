@@ -29,16 +29,13 @@
 
 package de.mpg.biochem.mars.transverseflow;
 
-import com.fasterxml.jackson.core.JsonParser;
-
-import java.io.IOException;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.scijava.Context;
 
-import de.mpg.biochem.mars.fx.bdv.MarsBdvCard;
-import de.mpg.biochem.mars.fx.bdv.MarsBdvFrame;
+import de.mpg.biochem.mars.fx.bdv.fx.image.ImageSection;
+import de.mpg.biochem.mars.fx.bdv.fx.image.MarsImagePane;
 import de.mpg.biochem.mars.fx.molecule.AbstractMoleculeArchiveFxFrame;
 import de.mpg.biochem.mars.fx.molecule.DefaultMarsMetadataTab;
 import de.mpg.biochem.mars.metadata.MarsMetadata;
@@ -68,61 +65,9 @@ public class TransverseFlowArchiveFxFrame extends
 		return new TransverseFlowTab(context);
 	}
 
-	private List<MarsBdvCard> createDefaultCards() {
-		List<MarsBdvCard> cards = new ArrayList<MarsBdvCard>();
-
-		//Parental
-		ParentalTransverseFlowCard parentalCard = new ParentalTransverseFlowCard();
-		context.inject(parentalCard);
-		parentalCard.setArchive(archive);
-		parentalCard.initialize();
-		cards.add(parentalCard);
-
-		//Leading
-		LeadingTransverseFlowCard leadingCard = new LeadingTransverseFlowCard();
-		context.inject(leadingCard);
-		leadingCard.setArchive(archive);
-		leadingCard.initialize();
-		cards.add(leadingCard);
-
-		//Lagging
-		LaggingTransverseFlowCard laggingCard = new LaggingTransverseFlowCard();
-		context.inject(laggingCard);
-		laggingCard.setArchive(archive);
-		laggingCard.initialize();
-		cards.add(laggingCard);
-
-		// Branch + Arch Drawer
-		DNAMoleculeTransverseFlowCard archCard = new DNAMoleculeTransverseFlowCard();
-		context.inject(archCard);
-		archCard.setArchive(archive);
-		archCard.initialize();
-		cards.add(archCard);
-
-		return cards;
-	}
-
 	@Override
-	public MarsBdvFrame createMarsBdvFrame(boolean useVolatile) {
-		return new MarsBdvFrame(archive, moleculesTab.getSelectedMolecule(),
-			imageMetadataTab.getSelectedMetadata(), useVolatile,
-			createDefaultCards(), context);
-	}
-
-	@Override
-	public MarsBdvFrame createMarsBdvFrame(JsonParser jParser,
-		boolean useVolatile)
-	{
-		try {
-			return new MarsBdvFrame(jParser, archive, moleculesTab
-				.getSelectedMolecule(), imageMetadataTab.getSelectedMetadata(),
-				useVolatile, createDefaultCards(), context);
-		}
-		catch (IOException e) {
-			// have a nice error dialog show up to alert the user there is an issue.
-
-			// Results frame with defaults
-			return createMarsBdvFrame(useVolatile);
-		}
+	protected List<ImageSection> createImageSections(final MarsImagePane pane) {
+		return Arrays.asList(new ReplicationForkSection(pane), new ArchSection(
+			pane));
 	}
 }

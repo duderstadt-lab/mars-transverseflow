@@ -92,8 +92,8 @@
 		<maven.compiler.source>21</maven.compiler.source>
 		<maven.compiler.target>21</maven.compiler.target>
 
-		<mars-core.version>1.0.8</mars-core.version>
-		<mars-fx.version>2.2.9</mars-fx.version>
+		<mars-core.version>1.1.0</mars-core.version>
+		<mars-fx.version>2.4.4-SNAPSHOT</mars-fx.version>
 	</properties>
 
 	<dependencies>

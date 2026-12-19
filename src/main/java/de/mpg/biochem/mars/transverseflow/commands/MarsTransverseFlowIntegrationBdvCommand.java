@@ -29,7 +29,7 @@
 package de.mpg.biochem.mars.transverseflow.commands;
 
 import bdv.viewer.Source;
-import de.mpg.biochem.mars.fx.bdv.MarsBdvFrame;
+import de.mpg.biochem.mars.fx.bdv.MarsBdvView;
 import de.mpg.biochem.mars.image.PeakShape;
 import de.mpg.biochem.mars.metadata.MarsMetadata;
 import de.mpg.biochem.mars.molecule.Molecule;
@@ -106,7 +106,7 @@ Initializable, Previewable
 	/**
 	 * IMAGE
 	 */
-	private MarsBdvFrame marsBdvFrame;
+	private MarsBdvView bdvView;
 	
 	private MoleculeArchive<Molecule, MarsMetadata, MoleculeArchiveProperties<Molecule, MarsMetadata>, MoleculeArchiveIndex<Molecule, MarsMetadata>> archive;
 
@@ -153,12 +153,27 @@ Initializable, Previewable
 	public void initialize() {
 		final MutableModuleItem<String> channelItems = getInfo().getMutableInput(
 			"source", String.class);
-		channelItems.setChoices(marsBdvFrame.getSourceNames());
+		channelItems.setChoices(bdvView.getSourceNames());
 	}
 	
 	@Override
 	public void run() {
+		final Molecule selected = bdvView.getSelectedMolecule();
+		if (!(selected instanceof TransverseFlowMolecule) ||
+			((TransverseFlowMolecule) selected).getShapeKeys().isEmpty())
+			throw new IllegalStateException(
+				"The selected molecule has no replication fork shapes to integrate.");
+		molecule = (TransverseFlowMolecule) selected;
 		archive.getWindow().lock();
+		try {
+			integrate();
+		}
+		finally {
+			archive.getWindow().unlock();
+		}
+	}
+
+	private void integrate() {
 		//save the current settings to the PrefService
 		//so they are reloaded the next time the command is opened.
 		saveInputs();
@@ -205,15 +220,13 @@ Initializable, Previewable
 		addInputParameterLog(builder);
 		log += builder.buildParameterList();
 		log += "\n" + LogBuilder.endBlock();
-		archive.getMetadata(marsBdvFrame.getMetadataUID()).logln(log);
-
-		archive.getWindow().unlock();
+		archive.getMetadata(bdvView.getMetadataUID()).logln(log);
 	}
 
 	@SuppressWarnings("unchecked")
 	private <T extends RealType<T> & NativeType<T>> void integrateStrandInT(int t)
 	{
-		Source<T> bdvSource = marsBdvFrame.getSource(source);
+		Source<T> bdvSource = (Source<T>) bdvView.getSource(source);
 
 		//Remove the Z dimension
 		RandomAccessibleInterval<T> img = Views.hyperSlice(bdvSource.getSource(t, 0), 2, 0);
@@ -429,12 +442,13 @@ Initializable, Previewable
 		builder.addParameter("Source", source);
 	}
 	
-	public void setMarsBdvFrame(MarsBdvFrame marsBdvFrame) {
-		this.marsBdvFrame = marsBdvFrame;
+	/** The viewer this command was opened from. */
+	public void setBdvView(MarsBdvView bdvView) {
+		this.bdvView = bdvView;
 	}
-	
-	public MarsBdvFrame getMarsBdvFrame() {
-		return marsBdvFrame;
+
+	public MarsBdvView getBdvView() {
+		return bdvView;
 	}
 	
 	public void setArchive(MoleculeArchive<Molecule, MarsMetadata, MoleculeArchiveProperties<Molecule, MarsMetadata>, MoleculeArchiveIndex<Molecule, MarsMetadata>> archive) {
@@ -443,14 +457,6 @@ Initializable, Previewable
 	
 	public MoleculeArchive<Molecule, MarsMetadata, MoleculeArchiveProperties<Molecule, MarsMetadata>, MoleculeArchiveIndex<Molecule, MarsMetadata>> getArchive() {
 		return archive;
-	}
-
-	public void setMolecule(TransverseFlowMolecule molecule) {
-		this.molecule = molecule;
-	}
-
-	public TransverseFlowMolecule getMolecule() {
-		return this.molecule;
 	}
 }
 
