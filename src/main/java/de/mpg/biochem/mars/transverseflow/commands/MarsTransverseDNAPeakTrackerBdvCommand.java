@@ -79,6 +79,7 @@ import de.mpg.biochem.mars.fx.bdv.MarsBdvOverlay;
 import de.mpg.biochem.mars.fx.bdv.MarsBdvView;
 import de.mpg.biochem.mars.fx.dialogs.RegionCommand;
 import de.mpg.biochem.mars.fx.bdv.commands.RegionSelector;
+import de.mpg.biochem.mars.fx.bdv.commands.SourceChoices;
 import de.mpg.biochem.mars.fx.bdv.commands.BdvSourceIntervals;
 import de.mpg.biochem.mars.image.DNASegment;
 import de.mpg.biochem.mars.image.MarsImageUtils;
@@ -216,11 +217,8 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
     @Parameter(visibility = ItemVisibility.MESSAGE, style = "groupLabel")
     private String outputGroup = "Output";
 
-    @Parameter(visibility = ItemVisibility.MESSAGE, style = "group:Output")
-    private final String excludeTitle =
-            "List of time points to exclude (T0, T1-T2, ...)";
-
-    @Parameter(label = "Exclude", style = "group:Output", required = false)
+    @Parameter(label = "Exclude T", style = "group:Output", required = false,
+		description = "T0, T1-T2, ...")
     private String excludeTimePointList = "";
 
     @Parameter(label = "Replace all tracks", style = "group:Output")
@@ -726,6 +724,15 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
     /** Called when the {@link #preview} parameter value changes. */
     protected void previewChanged() {
         if (!preview) cancel();
+    }
+
+    @Override
+    public void recordChanged() {
+        SourceChoices.update(this, bdvView);
+        regionSelector.cancel();
+        interval = RegionSelector.getDefaultRegion(bdvView);
+        bdvView.repaintOverlays();
+        selectRegion();
     }
 
     @Override

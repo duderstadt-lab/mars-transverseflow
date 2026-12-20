@@ -132,7 +132,7 @@ class ReplicationForkSection extends
 	@Override
 	protected List<Node> getTools() {
 		if (!pane.isMoleculeView()) return Collections.emptyList();
-		return Arrays.asList(commandButton("Integrate Strands...",
+		return Arrays.asList(commandButton("Integrate Strands",
 			"Measure the intensity of the strands of the selected molecule",
 			MarsTransverseFlowIntegrationBdvCommand::new, command -> {
 				command.setBdvView(pane);

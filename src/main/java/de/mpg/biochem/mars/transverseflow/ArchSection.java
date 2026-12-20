@@ -247,7 +247,7 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 			return Arrays.asList(new FlowPane(6, 6, drawButton, clear));
 		}
 
-		final Button track = commandButton("Add Track...",
+		final Button track = commandButton("Add Track",
 			"Track peaks on the selected arch and add them to its table",
 			MarsTransverseDNAPeakTrackerBdvCommand::new, command -> {
 				command.setBdvView(pane);

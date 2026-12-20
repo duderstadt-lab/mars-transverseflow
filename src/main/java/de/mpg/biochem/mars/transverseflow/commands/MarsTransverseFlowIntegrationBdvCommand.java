@@ -30,6 +30,8 @@ package de.mpg.biochem.mars.transverseflow.commands;
 
 import bdv.viewer.Source;
 import de.mpg.biochem.mars.fx.bdv.MarsBdvView;
+import de.mpg.biochem.mars.fx.bdv.commands.SourceChoices;
+import de.mpg.biochem.mars.fx.dialogs.ImageCommand;
 import de.mpg.biochem.mars.image.PeakShape;
 import de.mpg.biochem.mars.metadata.MarsMetadata;
 import de.mpg.biochem.mars.molecule.Molecule;
@@ -82,7 +84,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 @Plugin(type = Command.class, label = "Bdv Transverse Flow Integrator")
 public class MarsTransverseFlowIntegrationBdvCommand extends DynamicCommand implements Command,
-Initializable, Previewable
+Initializable, Previewable, ImageCommand
 {
 
 	/**
@@ -116,6 +118,10 @@ Initializable, Previewable
 	 * INPUT SETTINGS
 	 */
 	
+	@Parameter(visibility = ItemVisibility.MESSAGE, style = "groupLabel",
+		persist = false)
+	private String inputGroup = "Input";
+
 	@Parameter(label = "Source", choices = { "a", "b", "c" },
 		style = "group:Input", persist = false)
 	private String source = "";
@@ -128,19 +134,20 @@ Initializable, Previewable
 	@Parameter(label = "Threads", required = false, min = "1", max = "120")
 	private int nThreads = Runtime.getRuntime().availableProcessors();
 
-	@Parameter(visibility = ItemVisibility.MESSAGE, persist = false)
-	private String imgIntegrationMessage = "Image Integration Boundaries (in pixels)";
+	@Parameter(visibility = ItemVisibility.MESSAGE, style = "groupLabel",
+		persist = false)
+	private String boundariesGroup = "Boundaries (pixels)";
 
-	@Parameter(label = " X0")
+	@Parameter(label = "X0")
 	private int X0 = 0;
 
-	@Parameter(label = " Y0")
+	@Parameter(label = "Y0")
 	private int Y0 = 0;
 
-	@Parameter(label = " width")
+	@Parameter(label = "Width")
 	private int width = 1024;
 
-	@Parameter(label = " height")
+	@Parameter(label = "Height")
 	private int height = 1024;
 
 	private ConcurrentMap<Integer, Double> tToPixelMedianBackground, tToParentSum, tToLeadingSum, tToLaggingSum, tToParentIntensity, tToLeadingIntensity, tToLaggingIntensity;
@@ -156,6 +163,11 @@ Initializable, Previewable
 		channelItems.setChoices(bdvView.getSourceNames());
 	}
 	
+	@Override
+	public void recordChanged() {
+		SourceChoices.update(this, bdvView);
+	}
+
 	@Override
 	public void run() {
 		final Molecule selected = bdvView.getSelectedMolecule();
