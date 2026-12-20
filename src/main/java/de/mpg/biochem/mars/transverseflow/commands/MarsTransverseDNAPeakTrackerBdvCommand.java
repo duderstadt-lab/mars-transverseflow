@@ -252,7 +252,8 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
     private Interval interval;
     private PeakPreviewOverlay previewOverlay;
     private boolean activeOverlay = false;
-    private final RegionSelector regionSelector = new RegionSelector(this);
+    private final RegionSelector regionSelector = new RegionSelector(this,
+        false);
 
     @Override
     public void initialize() {
