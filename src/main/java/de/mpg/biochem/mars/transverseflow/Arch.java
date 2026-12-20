@@ -81,6 +81,21 @@ public class Arch {
 		return BezierLength.length(top, topHandle, bottomHandle, bottom);
 	}
 
+	/** X and Y of {@code n} points along the curve, with both ends. */
+	double[][] getPoints(final int n) {
+		final double[][] points = new double[2][n];
+		for (int i = 0; i < n; i++) {
+			final double u = i / (n - 1.0), v = 1 - u;
+			final double a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u *
+				u * u;
+			points[0][i] = a * top.x + b * topHandle.x + c * bottomHandle.x + d *
+				bottom.x;
+			points[1][i] = a * top.y + b * topHandle.y + c * bottomHandle.y + d *
+				bottom.y;
+		}
+		return points;
+	}
+
 	/** The middle of the curve. */
 	double[] getCenter() {
 		return new double[] { (top.x + 3 * topHandle.x + 3 * bottomHandle.x +

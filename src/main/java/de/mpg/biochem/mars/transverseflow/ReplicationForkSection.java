@@ -35,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import de.mpg.biochem.mars.fx.bdv.fx.image.MarsImagePane;
 import de.mpg.biochem.mars.fx.bdv.fx.image.MoleculeOverlaySection;
@@ -97,6 +98,14 @@ class ReplicationForkSection extends
 			gc.setStroke(color.getValue());
 			gc.setLineWidth(number(thickness));
 			gc.strokePolyline(px, py, n);
+		}
+
+		double distance(final ViewPosition view, final ReplicationForkShape shape,
+			final double mouseX, final double mouseY)
+		{
+			return show.isSelected() ? ifNear(distanceToPolyline(view, x.apply(
+				shape), y.apply(shape), mouseX, mouseY), number(thickness))
+				: Double.POSITIVE_INFINITY;
 		}
 	}
 
@@ -186,5 +195,34 @@ class ReplicationForkSection extends
 	{
 		final ReplicationForkShape shape = shapes.get(view.timepoint);
 		if (shape != null) strands.forEach(strand -> strand.draw(gc, view, shape));
+	}
+
+	@Override
+	protected double distance(final ViewPosition view,
+		final Map<Integer, ReplicationForkShape> shapes, final double x,
+		final double y)
+	{
+		final ReplicationForkShape shape = shapes.get(view.timepoint);
+		return shape == null ? Double.POSITIVE_INFINITY : strands.stream()
+			.mapToDouble(strand -> strand.distance(view, shape, x, y)).min()
+			.getAsDouble();
+	}
+
+	/** To the right of the fork. */
+	@Override
+	protected Map<Integer, double[]> getLabelPositions(final Molecule molecule) {
+		final Map<Integer, ReplicationForkShape> shapes = describer().apply(
+			molecule);
+		if (shapes == null) return null;
+		final Map<Integer, double[]> positions = new HashMap<>();
+		shapes.forEach((t, shape) -> {
+			final double right = Stream.of(shape.parentalX, shape.leadingX,
+				shape.laggingX).flatMapToDouble(Arrays::stream).filter(v -> !Double
+					.isNaN(v)).max().orElse(Double.NaN);
+			final double y = middle(shape.parentalY, shape.leadingY,
+				shape.laggingY);
+			if (!Double.isNaN(right + y)) positions.put(t, new double[] { right, y });
+		});
+		return positions;
 	}
 }

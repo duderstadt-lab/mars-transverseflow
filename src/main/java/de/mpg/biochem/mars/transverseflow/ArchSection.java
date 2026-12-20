@@ -72,6 +72,8 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 	static final class Shape {
 
 		Arch arch;
+		// X and Y of points along the arch, to find it under the mouse.
+		double[][] points;
 		Map<Integer, DNASegment> branches;
 	}
 
@@ -146,6 +148,7 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 			final Shape shape = new Shape();
 			shape.arch = Arch.of(molecule);
 			if (shape.arch == null) return null;
+			shape.points = shape.arch.getPoints(50);
 			shape.branches = ArchRecords.getBranches(molecule);
 			return shape;
 		};
@@ -174,6 +177,25 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 		final DNASegment branch = shape.branches.get(view.timepoint);
 		// The one being drawn replaces it.
 		if (branch != null && branchTool == null) strokeBranch(gc, view, branch);
+	}
+
+	/** The arch, its ends and the branch shown can be clicked. */
+	@Override
+	protected double distance(final ViewPosition view, final Shape shape,
+		final double x, final double y)
+	{
+		final double width = number(thickness);
+		double distance = ifNear(distanceToPolyline(view, shape.points[0],
+			shape.points[1], x, y), width);
+		for (Point2D.Double end : Arrays.asList(shape.arch.top,
+			shape.arch.bottom))
+			distance = Math.min(distance, ifNear(Math.hypot(view.x(end.x, end.y) - x,
+				view.y(end.x, end.y) - y), 2 * number(radius)));
+		final DNASegment b = shape.branches.get(view.timepoint);
+		if (b != null) distance = Math.min(distance, ifNear(distanceToLine(x, y,
+			view.x(b.getX1(), b.getY1()), view.y(b.getX1(), b.getY1()), view.x(b
+				.getX2(), b.getY2()), view.y(b.getX2(), b.getY2())), width));
+		return distance;
 	}
 
 	static void strokeArch(final GraphicsContext gc, final ViewPosition view,
