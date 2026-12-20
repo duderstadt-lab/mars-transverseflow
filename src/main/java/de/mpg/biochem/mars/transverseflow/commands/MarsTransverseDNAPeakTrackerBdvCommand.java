@@ -77,6 +77,8 @@ import bdv.util.Bdv;
 import bdv.viewer.Source;
 import de.mpg.biochem.mars.fx.bdv.MarsBdvOverlay;
 import de.mpg.biochem.mars.fx.bdv.MarsBdvView;
+import de.mpg.biochem.mars.fx.dialogs.RegionCommand;
+import de.mpg.biochem.mars.fx.bdv.commands.RegionSelector;
 import de.mpg.biochem.mars.fx.bdv.commands.BdvSourceIntervals;
 import de.mpg.biochem.mars.image.DNASegment;
 import de.mpg.biochem.mars.image.MarsImageUtils;
@@ -95,7 +97,7 @@ import de.mpg.biochem.mars.util.LogBuilder;
 
 @Plugin(type = Command.class, label = "Bdv Peak Tracker")
 public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand implements Command,
-        Initializable, Previewable
+        Initializable, Previewable, RegionCommand
 {
 
     /**
@@ -138,7 +140,7 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
 
     @Parameter(label = "Select region", style = "group:Input, align:center",
             description = "Select region to search for DNAs",
-            callback = "setSelectionRegion", persist = false)
+            callback = "selectRegion", persist = false)
     private Button regionSelectionButton;
 
     /**
@@ -250,7 +252,7 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
     private Interval interval;
     private PeakPreviewOverlay previewOverlay;
     private boolean activeOverlay = false;
-    private boolean selectionInProgress = false;
+    private final RegionSelector regionSelector = new RegionSelector(this);
 
     @Override
     public void initialize() {
@@ -259,11 +261,7 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
         channelItems.setChoices(bdvView.getSourceNames());
 
         if (bdvView != null) {
-            final Interval viewInterval = bdvView.currentViewImageCoordinates();
-            long viewWidth = (long) (viewInterval.max(0) - viewInterval.min(0));
-            long viewHeight = (long) (viewInterval.max(1) - viewInterval.min(1));
-            interval = Intervals.createMinMax( (long) (viewInterval.min(0) + viewWidth*0.2 ), (long) (viewInterval.min(1) + viewHeight*0.2 ), 0,
-                    (long) (viewInterval.min(0) + viewWidth*0.8 ), (long) (viewInterval.min(1) + viewHeight*0.8 ), 0);
+            interval = RegionSelector.getDefaultRegion(bdvView);
         }
     }
 
@@ -719,6 +717,7 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
 
     @Override
     public void cancel() {
+        regionSelector.cancel();
         if (activeOverlay && previewOverlay != null) bdvView.removeOverlay(previewOverlay);
         activeOverlay = false;
     }
@@ -728,27 +727,9 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
         if (!preview) cancel();
     }
 
-    protected void setSelectionRegion() {
-        if (selectionInProgress) return;
-        final Interval viewInterval = bdvView.currentViewImageCoordinates();
-        long viewWidth = (long) (viewInterval.max(0) - viewInterval.min(0));
-        long viewHeight = (long) (viewInterval.max(1) - viewInterval.min(1));
-
-        ExecutorService backgroundThread = Executors.newSingleThreadExecutor();
-        final Interval initialInterval = Intervals.createMinMax( (long) (viewInterval.min(0) + viewWidth*0.2 ), (long) (viewInterval.min(1) + viewHeight*0.2 ), 0,
-                (long) (viewInterval.min(0) + viewWidth*0.8 ), (long) (viewInterval.min(1) + viewHeight*0.8 ), 0);
-        MarsMetadata metadata = archive.getMetadata(bdvView.getMetadataUID());
-        final Interval rangeInterval = Intervals.createMinMax( 0, 0, 0, metadata.getImage(0).getSizeX(), metadata.getImage(0).getSizeY(), 0 );
-        backgroundThread.submit(() -> {
-            selectionInProgress = true;
-            final Interval result = bdvView.selectRegion(initialInterval, rangeInterval);
-            selectionInProgress = false;
-            if (result != null) {
-                interval = result;
-                bdvView.repaintOverlays();
-            }
-        });
-        backgroundThread.shutdown();
+    @Override
+    public void selectRegion() {
+        regionSelector.start(bdvView, (selected, wholeImage) -> interval = selected);
     }
 
     private RadiusNeighborSearchOnKDTree<MoleculePosition> getMoleculeSearcher(
