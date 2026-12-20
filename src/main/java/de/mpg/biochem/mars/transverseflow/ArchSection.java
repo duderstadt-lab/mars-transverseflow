@@ -69,6 +69,9 @@ import javafx.stage.Window;
  */
 class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 
+	private static final String DRAW_ARCH = "Draw Arch", DRAW_ARCH_TIP =
+		"Click both ends of the DNA, then drag the ends and handles to fit it. Switch off to add it as a molecule";
+
 	static final class Shape {
 
 		Arch arch;
@@ -231,9 +234,9 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 	@Override
 	protected List<Node> getTools() {
 		if (!pane.isMoleculeView()) {
-			drawButton = new ToggleButton("Draw Arch");
+			drawButton = metadataTool(new ToggleButton(DRAW_ARCH));
 			drawButton.setTooltip(new Tooltip(
-				"Click both ends of the DNA, then drag the ends and handles to fit it. Switch off to add it as a molecule."));
+				DRAW_ARCH_TIP + "."));
 			drawButton.selectedProperty().addListener((ob, o, selected) -> {
 				if (selected) startArch();
 				else finishArch();
@@ -268,7 +271,8 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 		clear.setOnAction(e -> {
 			if (branchTool != null) branchTool.clear();
 		});
-		return Arrays.asList(track, new FlowPane(6, 6, drawButton, remove, clear));
+		return Arrays.asList(track, new FlowPane(6, 6, drawButton, remove, clear),
+			metadataToolButton(DRAW_ARCH, DRAW_ARCH_TIP));
 	}
 
 	@Override
