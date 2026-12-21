@@ -136,6 +136,16 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 	// Overlay
 
 	@Override
+	protected boolean usesMoleculeColors() {
+		return true;
+	}
+
+	@Override
+	protected Color getLineColor() {
+		return color.getValue();
+	}
+
+	@Override
 	protected boolean isShown() {
 		return show.isSelected();
 	}

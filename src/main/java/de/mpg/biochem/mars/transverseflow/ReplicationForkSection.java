@@ -162,9 +162,10 @@ class ReplicationForkSection extends
 		};
 	}
 
-	/** The middle of the first shape. */
+	/** The middle of the first shape, unless there is an arch to center on. */
 	@Override
 	protected double[] getPosition(final Molecule molecule) {
+		if (Arch.of(molecule) != null) return null;
 		final Map<Integer, ReplicationForkShape> shapes = describer().apply(
 			molecule);
 		if (shapes == null) return null;
