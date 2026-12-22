@@ -47,7 +47,6 @@ import de.mpg.biochem.mars.molecule.MoleculeArchiveProperties;
 import de.mpg.biochem.mars.table.MarsTable;
 import de.mpg.biochem.mars.util.LogBuilder;
 import de.mpg.biochem.mars.util.MarsMath;
-import javafx.application.Platform;
 
 /** Adds arches and branches drawn in an Image tab to an archive. */
 final class ArchRecords {
@@ -93,8 +92,8 @@ final class ArchRecords {
 		archive.getWindow().unlock();
 
 		final String uid = molecule.getUID();
-		Platform.runLater(() -> ((AbstractMoleculeArchiveFxFrame<?, ?>) archive
-			.getWindow()).getMoleculesTab().setSelectedMolecule(uid));
+		((AbstractMoleculeArchiveFxFrame<?, ?>) archive.getWindow())
+			.showNewMolecules(uid);
 		return uid;
 	}
 
@@ -152,7 +151,7 @@ final class ArchRecords {
 	{
 		final Arch arch = Arch.of(molecule);
 		if (arch == null) throw new IllegalStateException(
-			"The selected molecule has no arch. Draw one in the Image tab of the metadata record first.");
+			"The selected molecule has no arch. Draw one first.");
 		final double dnaLength = molecule.getParameter(BP_LENGTH);
 		if (Double.isNaN(dnaLength)) throw new IllegalStateException(
 			"The selected molecule has no " + BP_LENGTH +

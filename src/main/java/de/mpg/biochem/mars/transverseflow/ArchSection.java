@@ -64,13 +64,9 @@ import javafx.stage.Window;
 
 /**
  * Arch shaped DNAs and their branches in the timepoint shown, with the tools to
- * draw them. Arches are drawn in the Image tab of the metadata records, branches
- * in that of the molecules, for the selected molecule.
+ * draw them. Arches are added as molecules, branches to the selected molecule.
  */
 class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
-
-	private static final String DRAW_ARCH = "Draw Arch", DRAW_ARCH_TIP =
-		"Click both ends of the DNA, then drag the ends and handles to fit it. Switch off to add it as a molecule";
 
 	static final class Shape {
 
@@ -81,50 +77,39 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 	}
 
 	private final GridPane grid = grid();
-	private final CheckBox show, all;
+	private final CheckBox show;
 	private final TextField thickness, radius;
 	private final ColorPicker color;
-	// Only for the metadata records.
-	private TextField dnaLength;
+	private final TextField cutoff, channel, dnaLength;
 	private ArchTool archTool;
 	private String drawingMetaUID;
-	// Only for the molecules.
-	private TextField cutoff, channel;
 	private BranchTool branchTool;
 	private Molecule drawingMolecule;
 
-	private ToggleButton drawButton;
+	private ToggleButton drawArch, drawBranches;
 
 	ArchSection(final MarsImagePane pane) {
 		super(pane, "Arch");
-		final boolean perMolecule = pane.isMoleculeView();
-		show = checkBox("show", perMolecule ? "Show" : "Show all arches",
-			perMolecule, this::refresh);
-		all = checkBox("all", "All arches", false, this::refresh);
+		show = checkBox("show", "Show", true, this::refresh);
 		color = colorPicker("color", MarsImagePane.OVERLAY_COLOR, this::repaint);
 		thickness = numberField("thickness", 5, this::repaint);
 		radius = numberField("radius", 5, this::repaint);
-		if (perMolecule) grid.addRow(0, show, all);
-		else wideRow(grid, show);
+		wideRow(grid, show);
 		row(grid, "Color", color);
 		row(grid, "Thickness", thickness);
 		row(grid, "Radius", radius);
-		if (perMolecule) {
-			cutoff = numberField("cutoff", 5, () -> {});
-			cutoff.setTooltip(new Tooltip(
-				"Largest distance from the arch to the start of a branch, in pixels"));
-			channel = numberField("channel", 0, n -> n >= 0 && n == Math.rint(n),
-				() -> {});
-			channel.setTooltip(new Tooltip("Channel used for the time of branches"));
-			row(grid, "Branch cutoff", cutoff);
-			row(grid, "Branch channel", channel);
-		}
-		else {
-			dnaLength = numberField("dnaLength", 28047, () -> {});
-			dnaLength.setTooltip(new Tooltip(
-				"Length of the arches drawn, in base pairs. Saved with each molecule and used for its branches."));
-			row(grid, "DNA length (bp)", dnaLength);
-		}
+		cutoff = numberField("cutoff", 5, () -> {});
+		cutoff.setTooltip(new Tooltip(
+			"Largest distance from the arch to the start of a branch, in pixels"));
+		channel = numberField("channel", 0, n -> n >= 0 && n == Math.rint(n),
+			() -> {});
+		channel.setTooltip(new Tooltip("Channel used for the time of branches"));
+		dnaLength = numberField("dnaLength", 28047, () -> {});
+		dnaLength.setTooltip(new Tooltip(
+			"Length of the arches drawn, in base pairs. Saved with each molecule and used for its branches."));
+		row(grid, "Branch cutoff", cutoff);
+		row(grid, "Branch channel", channel);
+		row(grid, "DNA length (bp)", dnaLength);
 	}
 
 	@Override
@@ -148,11 +133,6 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 	@Override
 	protected boolean isShown() {
 		return show.isSelected();
-	}
-
-	@Override
-	protected boolean isAllShown() {
-		return !pane.isMoleculeView() || all.isSelected();
 	}
 
 	@Override
@@ -243,54 +223,50 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 
 	@Override
 	protected List<Node> getTools() {
-		if (!pane.isMoleculeView()) {
-			drawButton = metadataTool(new ToggleButton(DRAW_ARCH));
-			drawButton.setTooltip(new Tooltip(
-				DRAW_ARCH_TIP + "."));
-			drawButton.selectedProperty().addListener((ob, o, selected) -> {
-				if (selected) startArch();
-				else finishArch();
-			});
-			final Button clear = new Button("Clear");
-			clear.disableProperty().bind(drawButton.selectedProperty().not());
-			clear.setOnAction(e -> archTool.clear());
-			return Arrays.asList(new FlowPane(6, 6, drawButton, clear));
-		}
+		drawArch = drawingButton("Draw Arch",
+			"Click both ends of the DNA, then drag the ends and handles to fit it. Switch off to add it as a molecule.");
+		drawArch.selectedProperty().addListener((ob, o, selected) -> {
+			if (selected) startArch();
+			else finishArch();
+		});
+		final Button clearArch = new Button("Clear");
+		clearArch.disableProperty().bind(drawArch.selectedProperty().not());
+		clearArch.setOnAction(e -> archTool.clear());
 
-		final Button track = commandButton("Add Track",
+		final Button track = moleculeCommandButton("Add Track",
 			"Track peaks on the selected arch and add them to its table",
 			MarsTransverseDNAPeakTrackerBdvCommand::new, command -> {
 				command.setBdvView(pane);
 				command.setArchive(archive());
 			});
-		drawButton = new ToggleButton("Draw Branches");
-		drawButton.setTooltip(new Tooltip(
-			"In each timepoint click where the branch starts on the arch, then its end. Switch off to add them to the table of the selected molecule."));
-		drawButton.disableProperty().bind(pane.moleculeSelectedProperty().not());
-		drawButton.selectedProperty().addListener((ob, o, selected) -> {
+		drawBranches = drawingButton("Draw Branches",
+			"In each timepoint click where the branch starts on the arch, then its end. Switch off to add them to the table of the selected molecule.");
+		drawBranches.disableProperty().bind(pane.moleculeSelectedProperty().not());
+		drawBranches.selectedProperty().addListener((ob, o, selected) -> {
 			if (selected) startBranches();
 			else finishBranches();
 		});
 		final Button remove = new Button("Remove current");
 		final Button clear = new Button("Clear");
-		remove.disableProperty().bind(drawButton.selectedProperty().not());
-		clear.disableProperty().bind(drawButton.selectedProperty().not());
+		remove.disableProperty().bind(drawBranches.selectedProperty().not());
+		clear.disableProperty().bind(drawBranches.selectedProperty().not());
 		remove.setOnAction(e -> {
 			if (branchTool != null) branchTool.removeCurrent();
 		});
 		clear.setOnAction(e -> {
 			if (branchTool != null) branchTool.clear();
 		});
-		return Arrays.asList(track, new FlowPane(6, 6, drawButton, remove, clear),
-			metadataToolButton(DRAW_ARCH, DRAW_ARCH_TIP));
+		return Arrays.asList(new FlowPane(6, 6, drawArch, clearArch), track,
+			new FlowPane(6, 6, drawBranches, remove, clear));
 	}
 
 	@Override
 	protected void recordChanged() {
 		// What is drawn belongs to the record or molecule it was started on.
-		if (archTool != null && !drawingMetaUID.equals(pane.getMetadataUID()) ||
-			branchTool != null && !isSelected(drawingMolecule)) drawButton
-				.setSelected(false);
+		if (archTool != null && !drawingMetaUID.equals(pane.getMetadataUID()))
+			drawArch.setSelected(false);
+		if (branchTool != null && !isSelected(drawingMolecule)) drawBranches
+			.setSelected(false);
 		super.recordChanged();
 	}
 
@@ -326,9 +302,9 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 		if (Arch.of(drawingMolecule) == null) {
 			// Not from within the change of the button.
 			Platform.runLater(() -> {
-				drawButton.setSelected(false);
+				drawBranches.setSelected(false);
 				showError(
-					"The selected molecule has no arch. Draw one in the Image tab of the metadata record first.");
+					"The selected molecule has no arch. Draw one first.");
 			});
 			return;
 		}

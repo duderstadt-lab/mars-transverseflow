@@ -73,7 +73,7 @@ class ReplicationForkSection extends
 			this.x = x;
 			this.y = y;
 			final String key = name.toLowerCase();
-			show = checkBox(key, name, pane.isMoleculeView(),
+			show = checkBox(key, name, true,
 				ReplicationForkSection.this::refresh);
 			color = colorPicker(key + "Color", initial,
 				ReplicationForkSection.this::repaint);
@@ -111,7 +111,6 @@ class ReplicationForkSection extends
 
 	private final GridPane grid = grid();
 	private final List<Strand> strands;
-	private final CheckBox all;
 
 	ReplicationForkSection(final MarsImagePane pane) {
 		super(pane, "Replication fork");
@@ -120,8 +119,6 @@ class ReplicationForkSection extends
 			s -> s.parentalX, s -> s.parentalY), new Strand("Leading", Color
 				.DEEPSKYBLUE, s -> s.leadingX, s -> s.leadingY), new Strand("Lagging",
 					Color.HOTPINK, s -> s.laggingX, s -> s.laggingY));
-		all = checkBox("all", "All molecules", false, this::refresh);
-		if (pane.isMoleculeView()) wideRow(grid, all);
 	}
 
 	@Override
@@ -131,8 +128,7 @@ class ReplicationForkSection extends
 
 	@Override
 	protected List<Node> getTools() {
-		if (!pane.isMoleculeView()) return Collections.emptyList();
-		return Arrays.asList(commandButton("Integrate Strands",
+		return Arrays.asList(moleculeCommandButton("Integrate Strands",
 			"Measure the intensity of the strands of the selected molecule",
 			MarsTransverseFlowIntegrationBdvCommand::new, command -> {
 				command.setBdvView(pane);
@@ -143,11 +139,6 @@ class ReplicationForkSection extends
 	@Override
 	protected boolean isShown() {
 		return strands.stream().anyMatch(strand -> strand.show.isSelected());
-	}
-
-	@Override
-	protected boolean isAllShown() {
-		return !pane.isMoleculeView() || all.isSelected();
 	}
 
 	@Override

@@ -295,7 +295,7 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
             }
 
             if (Arch.of(bdvView.getSelectedMolecule()) == null) throw new IllegalStateException(
-                    "The selected molecule has no arch. Draw one in the Image tab of the metadata record first.");
+                    "The selected molecule has no arch. Draw one first.");
 
             long[] dims = bdvView.getSourceDimensions(source);
 
@@ -732,7 +732,12 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
         regionSelector.cancel();
         interval = RegionSelector.getDefaultRegion(bdvView);
         bdvView.repaintOverlays();
-        selectRegion();
+        if (bdvView.getSelectedMolecule() != null) selectRegion();
+    }
+
+    @Override
+    public void moleculeChanged() {
+        recordChanged();
     }
 
     @Override
