@@ -65,7 +65,6 @@ import org.scijava.command.InteractiveCommand;
 import org.scijava.command.Previewable;
 import org.scijava.convert.ConvertService;
 import org.scijava.log.LogService;
-import org.scijava.module.MutableModuleItem;
 import org.scijava.plugin.Parameter;
 import org.scijava.plugin.Plugin;
 import org.scijava.table.DoubleColumn;
@@ -250,18 +249,14 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
     private Interval interval;
     private PeakPreviewOverlay previewOverlay;
     private boolean activeOverlay = false;
-    private final RegionSelector regionSelector = new RegionSelector(this,
-        false);
+    private final RegionSelector regionSelector = RegionSelector.forDna(
+        this);
 
     @Override
     public void initialize() {
-        final MutableModuleItem<String> channelItems = getInfo().getMutableInput(
-                "source", String.class);
-        channelItems.setChoices(bdvView.getSourceNames());
-
-        if (bdvView != null) {
-            interval = RegionSelector.getDefaultRegion(bdvView);
-        }
+        if (bdvView == null) return;
+        SourceChoices.initialize(this, bdvView);
+        interval = regionSelector.initialize(bdvView);
     }
 
     @Override
@@ -717,6 +712,7 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
     @Override
     public void cancel() {
         regionSelector.cancel();
+        SourceChoices.remember(this, bdvView);
         if (activeOverlay && previewOverlay != null) bdvView.removeOverlay(previewOverlay);
         activeOverlay = false;
     }
@@ -729,15 +725,18 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
     @Override
     public void recordChanged() {
         SourceChoices.update(this, bdvView);
-        regionSelector.cancel();
-        interval = RegionSelector.getDefaultRegion(bdvView);
+        interval = regionSelector.update(bdvView);
         bdvView.repaintOverlays();
-        if (bdvView.getSelectedMolecule() != null) selectRegion();
     }
 
     @Override
     public void moleculeChanged() {
         recordChanged();
+    }
+
+    @Override
+    public boolean isRegionSelected() {
+        return regionSelector.isSelected(bdvView);
     }
 
     @Override
