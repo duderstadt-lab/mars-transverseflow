@@ -34,13 +34,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 
+import de.mpg.biochem.mars.fx.bdv.BlockLoader;
 import de.mpg.biochem.mars.transverseflow.Arch;
 import de.mpg.biochem.mars.transverseflow.ArchDNASegment;
 import de.mpg.biochem.mars.transverseflow.BezierNearestBernstein;
@@ -80,6 +79,7 @@ import de.mpg.biochem.mars.fx.dialogs.RegionCommand;
 import de.mpg.biochem.mars.fx.bdv.commands.RegionSelector;
 import de.mpg.biochem.mars.fx.bdv.commands.SourceChoices;
 import de.mpg.biochem.mars.fx.bdv.commands.BdvSourceIntervals;
+import de.mpg.biochem.mars.fx.bdv.commands.TimePoints;
 import de.mpg.biochem.mars.image.DNASegment;
 import de.mpg.biochem.mars.image.MarsImageUtils;
 import de.mpg.biochem.mars.image.Peak;
@@ -296,40 +296,18 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
 
             long timepoints = dims[dims.length - 1];
 
-            ConcurrentMap<Integer, List<Peak>> peaks = new ConcurrentHashMap<Integer, List<Peak>>();
-
-            List<Integer> processTimePoints = new ArrayList<Integer>();
-            List<Runnable> tasks = new ArrayList<Runnable>();
+            final List<int[]> excluded = excludeTimePoints;
+            List<Integer> timePointsToSearch = new ArrayList<>();
             for (int t = 0; t < timepoints; t++) {
-                boolean processedTimePoint = true;
-                for (int index = 0; index < excludeTimePoints.size(); index++)
-                    if (excludeTimePoints.get(index)[0] <= t && t <= excludeTimePoints.get(
-                            index)[1])
-                    {
-                        processedTimePoint = false;
-                        break;
-                    }
-
-                if (processedTimePoint) {
-                    List<Peak> peaksInT = findPeaksInT(t, useDogFilter, integrate, integrateAllSources);
-                    if (peaksInT.size() > 0) {
-                        processTimePoints.add(t);
-                        final int theT = t;
-
-                        tasks.add(() -> peaks.put(theT, peaksInT));
-                    }
-                }
+                final int theT = t;
+                if (excluded.stream().noneMatch(range -> range[0] <= theT &&
+                    theT <= range[1])) timePointsToSearch.add(t);
             }
 
-            try {
-                ExecutorService threadPool = Executors.newFixedThreadPool(1);
-                tasks.forEach(task -> threadPool.submit(task));
-                threadPool.shutdown();
-                threadPool.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
-            }
-            catch (InterruptedException exc) {
-                exc.printStackTrace();
-            }
+            TreeMap<Integer, List<Peak>> peaksFound = TimePoints.find(timePointsToSearch,
+                t -> findPeaksInT(t, useDogFilter, integrate, integrateAllSources));
+            ConcurrentMap<Integer, List<Peak>> peaks = new ConcurrentHashMap<>(peaksFound);
+            List<Integer> processTimePoints = new ArrayList<>(peaksFound.keySet());
 
             PeakTracker tracker = new PeakTracker(maxDifferenceX, maxDifferenceY, maxDifferenceT,
                     minimumDistance, minTrajectoryLength, true, logService, 1);
@@ -586,6 +564,7 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
 
         Interval localInterval = BdvSourceIntervals.globalToSource(interval, bdvSourceTransform, img);
         if (Intervals.isEmpty(localInterval)) return new ArrayList<Peak>();
+        BlockLoader.load(bdvSource, t, localInterval);
         RandomAccessibleInterval<T> imgView = Views.interval(img, localInterval);
         RandomAccessibleInterval<FloatType> filteredImg = (useDogFilter) ? MarsImageUtils.dogFilter(imgView, dogFilterRadius, 1) : null;
 
@@ -643,6 +622,8 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
 
         final AffineTransform3D otherTransform = new AffineTransform3D();
         otherBdvSource.getSourceTransform(t, 0, otherTransform);
+        BlockLoader.load(otherBdvSource, t, BdvSourceIntervals.globalToSource(
+            interval, otherTransform, otherImg));
 
         List<Peak> otherSourcePeaks = new ArrayList<Peak>();
         for (Peak peak : peaks) {
