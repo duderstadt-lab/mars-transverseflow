@@ -349,7 +349,6 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
 
             dnaMolecule.setParameter("Number_" + source, moleculesOnDNA.size());
             dnaMolecule.setTable(dnaMoleculeTable);
-            dnaMolecule.setNotes("Tracks added on " + new java.util.Date() + " by the MarsTransverseDNAPeakTrackerBdvCommand");
             //The molecule is already in the archive but this updates indexes and could work in virtual mode.
             archive.put(dnaMolecule);
 

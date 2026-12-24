@@ -79,7 +79,6 @@ final class ArchRecords {
 		molecule.setImage(archive.getMetadata(metaUID).getImage(0).getImageID());
 		arch.setParameters(molecule);
 		molecule.setParameter(BP_LENGTH, dnaLength);
-		molecule.addTag("Bdv Draw DNA");
 		archive.put(molecule);
 
 		final LogBuilder builder = new LogBuilder();
