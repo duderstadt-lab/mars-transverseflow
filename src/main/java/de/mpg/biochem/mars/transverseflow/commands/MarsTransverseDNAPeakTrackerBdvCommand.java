@@ -336,11 +336,9 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
             Molecule dnaMolecule = bdvView.getSelectedMolecule();
             MarsTable dnaMoleculeTable = (replaceAllTracks) ? new MarsTable() : dnaMolecule.getTable();
 
-            ArchDNASegment archDnaSegment = new ArchDNASegment(
-                    dnaMolecule.getParameter("Dna_Top_X1"), dnaMolecule.getParameter("Dna_Top_Y1"),
-                    dnaMolecule.getParameter("Arch_Handle_Top_X1"), dnaMolecule.getParameter("Arch_Handle_Top_Y1"),
-                    dnaMolecule.getParameter("Dna_Bottom_X2"), dnaMolecule.getParameter("Dna_Bottom_Y2"),
-                    dnaMolecule.getParameter("Arch_Handle_Bottom_X1"), dnaMolecule.getParameter("Arch_Handle_Bottom_Y1"));
+            Arch arch = Arch.of(dnaMolecule);
+            ArchDNASegment archDnaSegment = new ArchDNASegment(arch.start, arch.end,
+                    arch.startHandle, arch.endHandle);
 
             List<SingleMolecule> moleculesOnDNA = findMoleculesOnDna(
                     archive1PositionSearcher, tracksArchive, archDnaSegment);
@@ -459,7 +457,7 @@ public class MarsTransverseDNAPeakTrackerBdvCommand extends InteractiveCommand i
                 }
             }
 
-            // Distance from the DNA top END
+            // Distance from the start of the DNA
             DoubleColumn dnaPositionColumn = new DoubleColumn(name + "_" + index +
                     "_Position_on_DNA");
             for (int row = 0; row < rows; row++) {

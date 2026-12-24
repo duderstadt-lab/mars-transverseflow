@@ -31,54 +31,79 @@ package de.mpg.biochem.mars.transverseflow;
 
 import java.awt.geom.Point2D;
 
+import de.mpg.biochem.mars.image.DNASegment;
+import de.mpg.biochem.mars.molecule.DnaMolecule;
 import de.mpg.biochem.mars.molecule.Molecule;
 
 /**
- * An arch shaped DNA: a cubic Bezier curve from the top to the bottom end, with
+ * An arch shaped DNA: a cubic Bezier curve from the start to the end, with
  * a handle for each end. Saved in the parameters of a molecule.
  */
 public class Arch {
 
-	private static final String[] PARAMETERS = { "Dna_Top_X1", "Dna_Top_Y1",
-		"Dna_Bottom_X2", "Dna_Bottom_Y2", "Arch_Handle_Top_X1",
+	// X and Y of the handles of the start and the end.
+	private static final String[] HANDLES = { "Arch_Handle_Start_X1",
+		"Arch_Handle_Start_Y1", "Arch_Handle_End_X1", "Arch_Handle_End_Y1" };
+
+	// Names in older archives, in the same order.
+	private static final String[] OLD_HANDLES = { "Arch_Handle_Top_X1",
 		"Arch_Handle_Top_Y1", "Arch_Handle_Bottom_X1", "Arch_Handle_Bottom_Y1" };
 
-	public final Point2D.Double top, bottom, topHandle, bottomHandle;
+	public final Point2D.Double start, end, startHandle, endHandle;
 
-	public Arch(final Point2D.Double top, final Point2D.Double bottom,
-		final Point2D.Double topHandle, final Point2D.Double bottomHandle)
+	public Arch(final Point2D.Double start, final Point2D.Double end,
+		final Point2D.Double startHandle, final Point2D.Double endHandle)
 	{
-		this.top = top;
-		this.bottom = bottom;
-		this.topHandle = topHandle;
-		this.bottomHandle = bottomHandle;
+		this.start = start;
+		this.end = end;
+		this.startHandle = startHandle;
+		this.endHandle = endHandle;
 	}
 
-	/** The arch of a molecule, or null if it has none. */
+	/**
+	 * The arch of a molecule, or null if it has none. Also reads the parameters of
+	 * older archives, where the start was called top and the end bottom.
+	 */
 	public static Arch of(final Molecule molecule) {
 		if (molecule == null) return null;
-		final double[] v = new double[PARAMETERS.length];
+		final DNASegment dna = DnaMolecule.getDNASegment(molecule);
+		double[] v = getHandles(molecule, HANDLES);
+		if (v == null) v = getHandles(molecule, OLD_HANDLES);
+		if (dna == null || v == null) return null;
+		return new Arch(new Point2D.Double(dna.getX1(), dna.getY1()),
+			new Point2D.Double(dna.getX2(), dna.getY2()), new Point2D.Double(v[0],
+				v[1]), new Point2D.Double(v[2], v[3]));
+	}
+
+	private static double[] getHandles(final Molecule molecule,
+		final String[] names)
+	{
+		final double[] v = new double[names.length];
 		for (int i = 0; i < v.length; i++) {
-			if (!molecule.hasParameter(PARAMETERS[i])) return null;
-			v[i] = molecule.getParameter(PARAMETERS[i]);
+			// NaN if there is none.
+			v[i] = molecule.getParameter(names[i]);
 			if (Double.isNaN(v[i])) return null;
 		}
-		return new Arch(new Point2D.Double(v[0], v[1]), new Point2D.Double(v[2],
-			v[3]), new Point2D.Double(v[4], v[5]), new Point2D.Double(v[6], v[7]));
+		return v;
 	}
 
 	/** Sets the parameters of a molecule to this arch and its length. */
 	void setParameters(final Molecule molecule) {
-		final double[] v = { top.x, top.y, bottom.x, bottom.y, topHandle.x,
-			topHandle.y, bottomHandle.x, bottomHandle.y };
-		for (int i = 0; i < v.length; i++)
-			molecule.setParameter(PARAMETERS[i], v[i]);
+		DnaMolecule.setDNASegment(molecule, new DNASegment(start.x, start.y, end.x,
+			end.y));
+		final double[] v = { startHandle.x, startHandle.y, endHandle.x,
+			endHandle.y };
+		for (int i = 0; i < v.length; i++) {
+			molecule.setParameter(HANDLES[i], v[i]);
+			if (molecule.hasParameter(OLD_HANDLES[i])) molecule.removeParameter(
+				OLD_HANDLES[i]);
+		}
 		molecule.setParameter("Arch_Length", getLength());
 	}
 
 	/** Length along the curve in pixels. */
 	public double getLength() {
-		return BezierLength.length(top, topHandle, bottomHandle, bottom);
+		return BezierLength.length(start, startHandle, endHandle, end);
 	}
 
 	/** X and Y of {@code n} points along the curve, with both ends. */
@@ -88,18 +113,18 @@ public class Arch {
 			final double u = i / (n - 1.0), v = 1 - u;
 			final double a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u *
 				u * u;
-			points[0][i] = a * top.x + b * topHandle.x + c * bottomHandle.x + d *
-				bottom.x;
-			points[1][i] = a * top.y + b * topHandle.y + c * bottomHandle.y + d *
-				bottom.y;
+			points[0][i] = a * start.x + b * startHandle.x + c * endHandle.x + d *
+				end.x;
+			points[1][i] = a * start.y + b * startHandle.y + c * endHandle.y + d *
+				end.y;
 		}
 		return points;
 	}
 
 	/** The middle of the curve. */
 	double[] getCenter() {
-		return new double[] { (top.x + 3 * topHandle.x + 3 * bottomHandle.x +
-			bottom.x) / 8, (top.y + 3 * topHandle.y + 3 * bottomHandle.y +
-				bottom.y) / 8 };
+		return new double[] { (start.x + 3 * startHandle.x + 3 * endHandle.x +
+			end.x) / 8, (start.y + 3 * startHandle.y + 3 * endHandle.y +
+				end.y) / 8 };
 	}
 }

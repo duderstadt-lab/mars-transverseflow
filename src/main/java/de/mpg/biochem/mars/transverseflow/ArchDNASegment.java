@@ -64,16 +64,16 @@ public class ArchDNASegment implements RealLocalizable {
         this.yMiddle = middle.getY();
     }
 
-    public ArchDNASegment(Point2D.Double top, Point2D.Double bottom, Point2D.Double topHandle, Point2D.Double bottomHandle) {
-        this.x1 = top.getX();
-        this.y1 = top.getY();
-        this.hx1 = topHandle.getX();
-        this.hy1 = topHandle.getY();
-        this.x2 = bottom.getX();
-        this.y2 = bottom.getY();
-        this.hx2 = bottomHandle.getX();
-        this.hy2 = bottomHandle.getY();
-        Point2D.Double middle = BezierLength.evaluate(top, topHandle, bottomHandle, bottom, 0.5);
+    public ArchDNASegment(Point2D.Double start, Point2D.Double end, Point2D.Double startHandle, Point2D.Double endHandle) {
+        this.x1 = start.getX();
+        this.y1 = start.getY();
+        this.hx1 = startHandle.getX();
+        this.hy1 = startHandle.getY();
+        this.x2 = end.getX();
+        this.y2 = end.getY();
+        this.hx2 = endHandle.getX();
+        this.hy2 = endHandle.getY();
+        Point2D.Double middle = BezierLength.evaluate(start, startHandle, endHandle, end, 0.5);
         this.xMiddle = middle.getX();
         this.yMiddle = middle.getY();
     }

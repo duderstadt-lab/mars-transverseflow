@@ -170,8 +170,8 @@ final class ArchRecords {
 			final Point2D.Double start = new Point2D.Double(branch.getX1(), branch
 				.getY1());
 			final BezierNearestBernstein.BNBResult root = BezierNearestBernstein
-				.findNearestPoint(start, arch.top, arch.bottom, arch.topHandle,
-					arch.bottomHandle);
+				.findNearestPoint(start, arch.start, arch.end, arch.startHandle,
+					arch.endHandle);
 			if (root.distance > cutoff) continue;
 			if (times == null || times.get(t) == null)
 				throw new IllegalStateException("The metadata record has no time for channel " +

@@ -47,9 +47,9 @@ class ArchTool implements ViewerOverlay, ViewerMouseTool {
 	private static final double RADIUS = 5;
 
 	private final Runnable changed;
-	// Top, bottom, top handle and bottom handle. Null before the first click.
+	// Start, end, start handle and end handle. Null before the first click.
 	private Point2D.Double[] points;
-	// The bottom still follows the mouse.
+	// The end still follows the mouse.
 	private boolean unfinished = false;
 	private Point2D.Double dragged;
 	private double offsetX, offsetY;

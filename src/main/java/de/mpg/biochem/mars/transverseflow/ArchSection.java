@@ -165,8 +165,8 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 		final Shape shape)
 	{
 		strokeArch(gc, view, shape.arch);
-		fillPoint(gc, view, shape.arch.top, number(radius));
-		fillPoint(gc, view, shape.arch.bottom, number(radius));
+		fillPoint(gc, view, shape.arch.start, number(radius));
+		fillPoint(gc, view, shape.arch.end, number(radius));
 		final DNASegment branch = shape.branches.get(view.timepoint);
 		// The one being drawn replaces it.
 		if (branch != null && branchTool == null) strokeBranch(gc, view, branch);
@@ -180,8 +180,8 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 		final double width = number(thickness);
 		double distance = ifNear(distanceToPolyline(view, shape.points[0],
 			shape.points[1], x, y), width);
-		for (Point2D.Double end : Arrays.asList(shape.arch.top,
-			shape.arch.bottom))
+		for (Point2D.Double end : Arrays.asList(shape.arch.start,
+			shape.arch.end))
 			distance = Math.min(distance, ifNear(Math.hypot(view.x(end.x, end.y) - x,
 				view.y(end.x, end.y) - y), 2 * number(radius)));
 		final DNASegment b = shape.branches.get(view.timepoint);
@@ -195,12 +195,12 @@ class ArchSection extends MoleculeOverlaySection<ArchSection.Shape> {
 		final Arch arch)
 	{
 		gc.beginPath();
-		gc.moveTo(view.x(arch.top.x, arch.top.y), view.y(arch.top.x, arch.top.y));
-		gc.bezierCurveTo(view.x(arch.topHandle.x, arch.topHandle.y), view.y(
-			arch.topHandle.x, arch.topHandle.y), view.x(arch.bottomHandle.x,
-				arch.bottomHandle.y), view.y(arch.bottomHandle.x,
-					arch.bottomHandle.y), view.x(arch.bottom.x, arch.bottom.y), view.y(
-						arch.bottom.x, arch.bottom.y));
+		gc.moveTo(view.x(arch.start.x, arch.start.y), view.y(arch.start.x, arch.start.y));
+		gc.bezierCurveTo(view.x(arch.startHandle.x, arch.startHandle.y), view.y(
+			arch.startHandle.x, arch.startHandle.y), view.x(arch.endHandle.x,
+				arch.endHandle.y), view.y(arch.endHandle.x,
+					arch.endHandle.y), view.x(arch.end.x, arch.end.y), view.y(
+						arch.end.x, arch.end.y));
 		gc.stroke();
 	}
 
